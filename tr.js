@@ -87,7 +87,7 @@ window.STRINGS={
   "Will it raise my FPS?": "FPS'im artar mı?",
   "A little on some PCs, not at all on others. Test the same game before and after. No setting turns an old graphics card into a new one.": "Bazı bilgisayarlarda biraz, bazılarında hiç. Aynı oyunu önce ve sonra dene. Hiçbir ayar eski ekran kartını yeni yapmaz.",
   "Does it work on Windows 10?": "Windows 10'da çalışır mı?",
-  "Yes, if winget is there. Tweaks marked Windows 11 do nothing on Windows 10.": "Winget varsa evet. Yanında Windows 11 yazan tweak'ler Windows 10'da bir şey yapmaz.",
+  "Yes. It needs winget, which most PCs already have. If yours does not, install App Installer from the Microsoft Store. Tweaks for Windows 11 are hidden on Windows 10.": "Evet. Winget gerekiyor, çoğu bilgisayarda hazır geliyor. Yoksa Microsoft Store'dan App Installer'ı kur. Windows 11'e özel tweak'ler Windows 10'da görünmez.",
   "Does it cost anything?": "Ücretli mi?",
   "No. It is free and open source, with no ads and no paid version.": "Hayır. Ücretsiz ve açık kaynak, reklam ve ücretli sürüm yok.",
   "Something else?": "Başka bir şey mi var?",

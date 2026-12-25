@@ -5,7 +5,7 @@
 # ===================== SETTINGS =====================
 # Address this script is downloaded from
 $ScriptUrl = 'https://newrig.dev/win'
-$Version = '1.0.0'
+$Version = '1.1.0'
 # ===================================================
 
 # Relaunch as administrator if needed. PowerShell 7 lacks some commands NewRig uses, so switch to Windows PowerShell.
@@ -47,12 +47,6 @@ Write-Host @'
 Write-Host "  Fresh Windows, one command." -ForegroundColor White
 Write-Host "  https://newrig.dev`n" -ForegroundColor DarkGray
 Write-Console "NewRig $Version on PowerShell $($PSVersionTable.PSVersion), Windows $([Environment]::OSVersion.Version)"
-try {
-    $signedIn = (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
-    if ($signedIn -and $signedIn -ne $identity.Identity.Name) {
-        Write-Console "You are signed in as $signedIn, but NewRig runs as $($identity.Identity.Name). Personal tweaks will go to that account." 'Yellow'
-    }
-} catch { }
 Write-Console 'Starting the window. Keep this console open while you use NewRig.'
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -392,6 +386,9 @@ $Tweaks = @(
         Reg 'HKLM' 'SYSTEM\CurrentControlSet\Control\CrashControl' 'DisplayParameters' 'DWord' 1
         Reg 'HKLM' 'SYSTEM\CurrentControlSet\Control\CrashControl' 'DisableEmoticon' 'DWord' 1)
 )
+
+# Tweaks that need Windows 11 are not shown on Windows 10
+if ([Environment]::OSVersion.Version.Build -lt 22000) { $Tweaks = @($Tweaks | Where-Object { "$($_.Name) $($_.Description)" -notmatch 'Windows 11' }) }
 
 # ==================== BACKGROUND WORKER ====================
 # Jobs run in a separate runspace so the window stays responsive.
@@ -1158,7 +1155,7 @@ $Window.Title = "NewRig $Version"
 $screen = [Windows.SystemParameters]::WorkArea
 $Window.Width = [Math]::Max($Window.MinWidth, [Math]::Min(1600, $screen.Width * 0.86))
 $Window.Height = [Math]::Max($Window.MinHeight, [Math]::Min(1000, $screen.Height * 0.9))
-$Window.TaskbarItemInfo = New-Object Windows.Shell.TaskbarItemInfo
+$Window.TaskbarItemInfo = [Windows.Shell.TaskbarItemInfo]::new()
 $ui = @{}
 foreach ($n in $Xaml.SelectNodes('//*[@*[local-name()="Name"]]')) {
     $name = $n.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
@@ -1171,14 +1168,14 @@ $Sync = [hashtable]::Synchronized(@{
     BackupFile = Join-Path $env:LOCALAPPDATA 'NewRig\backup.json'
     Strings = @{}; Language = 'en'
 })
-$running = @{ PS = $null; Handle = $null; Type = ''; Total = 0; Item = ''; LastLine = '' }
+$running = @{ PS = $null; Handle = $null; Type = ''; Total = 0; Item = ''; LastLine = ''; Since = $null }
 $buttons = @($ui.Keys | Where-Object { $_ -like 'Btn*' } | ForEach-Object { $ui[$_] })
-$brush = New-Object Windows.Media.BrushConverter
+$brush = [Windows.Media.BrushConverter]::new()
 $gray = $brush.ConvertFromString('#A3A9B3'); $green = $brush.ConvertFromString('#8EC7F2')
 
 # Window icon, drawn here so the script needs no image file
 try {
-    $visual = New-Object Windows.Media.DrawingVisual
+    $visual = [Windows.Media.DrawingVisual]::new()
     $canvas = $visual.RenderOpen()
     $canvas.DrawRoundedRectangle($brush.ConvertFromString('#181B1F'), $null, (New-Object Windows.Rect 0, 0, 64, 64), 14, 14)
     $canvas.DrawGeometry($brush.ConvertFromString('#F2F3F5'), $null, [Windows.Media.Geometry]::Parse('M 14,50 V 14 H 23.5 L 40.5,36.5 V 26.5 H 50 V 50 H 40.5 L 23.5,27.5 V 50 Z'))
@@ -1211,7 +1208,7 @@ function Import-Strings {
 $languageFile = Join-Path $env:LOCALAPPDATA 'NewRig\lang.txt'
 if ((Test-Path $languageFile) -and (Get-Content $languageFile -TotalCount 1) -eq 'tr' -and (Import-Strings)) { $Sync.Language = 'tr' }
 function L($m) { if ($Sync.Language -ne 'en' -and $Sync.Strings.ContainsKey($m)) { $Sync.Strings[$m] } else { $m } }
-$texts = New-Object Collections.ArrayList
+$texts = [Collections.ArrayList]::new()
 function Register-Text($element, $property) { [void]$texts.Add(@{ Element = $element; Property = $property; English = $element.$property }) }
 foreach ($name in @($ui.Keys)) {
     if ($name -eq 'BtnLanguage') { continue }
@@ -1229,7 +1226,7 @@ function Update-Language {
 }
 
 function New-Heading($text) {
-    $t = New-Object Windows.Controls.TextBlock
+    $t = [Windows.Controls.TextBlock]::new()
     $t.Text = $text; $t.FontWeight = 'SemiBold'; $t.FontSize = 16; $t.Margin = '0,12,0,6'
     Register-Text $t 'Text'
     $t
@@ -1259,35 +1256,78 @@ function Test-Tweak($t) {
     $true
 }
 
-# App cards. Logos live in icons.json; without it each card shows a letter.
+# App cards. Logos live in icons.json and load in the background, so the window opens sooner.
 $icons = @{}
-try { foreach ($p in Read-DataFile 'icons.json') { $icons[$p.Name] = $p.Value } }
-catch { Write-Console 'Could not load the logos. Showing letters instead.' 'Yellow' }
+$iconSlots = [Collections.ArrayList]::new()
+$iconLoad = @{ PS = $null; Handle = $null; Next = 0 }
+$iconTimer = [Windows.Threading.DispatcherTimer]::new()
+$iconTimer.Interval = [TimeSpan]::FromMilliseconds(15)
+function New-IconSlot($name) {
+    $slot = [Windows.Controls.ContentControl]::new()
+    $slot.Width = 24; $slot.Height = 24; $slot.Tag = $name; $slot.Focusable = $false
+    [void]$iconSlots.Add($slot)
+    $slot
+}
+function Start-IconLoad {
+    $iconLoad.PS = [PowerShell]::Create()
+    [void]$iconLoad.PS.AddScript({
+        param($path, $url)
+        if ($path -and (Test-Path -LiteralPath $path)) { $json = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) }
+        else {
+            $client = New-Object Net.WebClient
+            $client.Encoding = [Text.Encoding]::UTF8
+            $json = $client.DownloadString($url)
+        }
+        $found = @{}
+        foreach ($p in ($json | ConvertFrom-Json).PSObject.Properties) { $found[$p.Name] = $p.Value }
+        $found
+    }.ToString()).AddArgument($(if ($PSScriptRoot) { Join-Path $PSScriptRoot 'icons.json' })).AddArgument(($ScriptUrl -replace '/win$', '/icons.json'))
+    $iconLoad.Handle = $iconLoad.PS.BeginInvoke()
+    $iconTimer.Start()
+}
+$iconTimer.Add_Tick({
+    if ($iconLoad.PS) {
+        if (-not $iconLoad.Handle.IsCompleted) { return }
+        try {
+            $found = @($iconLoad.PS.EndInvoke($iconLoad.Handle))[0]
+            if (-not $found.Count) { throw 'empty' }
+            foreach ($name in $found.Keys) { $icons[$name] = $found[$name] }
+        } catch { Write-Console 'Could not load the logos. Showing letters instead.' 'Yellow' }
+        $iconLoad.PS.Dispose(); $iconLoad.PS = $null
+    }
+    # A few at a time, so the window stays responsive
+    foreach ($n in 1..12) {
+        if ($iconLoad.Next -ge $iconSlots.Count) { $iconTimer.Stop(); return }
+        $slot = $iconSlots[$iconLoad.Next]
+        $slot.Content = New-Icon $slot.Tag
+        $iconLoad.Next++
+    }
+})
 
 function New-Icon($name) {
     if ($icons.ContainsKey($name)) {
         try {
             if ($icons[$name][0] -eq 'png') {
-                $stream = New-Object IO.MemoryStream (, [Convert]::FromBase64String($icons[$name][1]))
-                $picture = New-Object Windows.Media.Imaging.BitmapImage
+                $stream = [IO.MemoryStream]::new([Convert]::FromBase64String($icons[$name][1]))
+                $picture = [Windows.Media.Imaging.BitmapImage]::new()
                 $picture.BeginInit()
                 $picture.CacheOption = 'OnLoad'
                 $picture.StreamSource = $stream
                 $picture.EndInit()
                 $picture.Freeze()
-                $image = New-Object Windows.Controls.Image
+                $image = [Windows.Controls.Image]::new()
                 $image.Source = $picture; $image.Width = 24; $image.Height = 24
                 [Windows.Media.RenderOptions]::SetBitmapScalingMode($image, 'HighQuality')
                 return $image
             }
-            $path = New-Object Windows.Shapes.Path
+            $path = [Windows.Shapes.Path]::new()
             $path.Data = [Windows.Media.Geometry]::Parse($icons[$name][1])
             $path.Fill = $brush.ConvertFromString($icons[$name][0])
             $path.Width = 24; $path.Height = 24; $path.Stretch = 'Uniform'
             return $path
         } catch { }
     }
-    $letter = New-Object Windows.Controls.TextBlock
+    $letter = [Windows.Controls.TextBlock]::new()
     $letter.Text = $name.Substring(0, 1).ToUpperInvariant()
     $letter.Width = 24; $letter.TextAlignment = 'Center'; $letter.FontWeight = 'Bold'; $letter.Foreground = $green
     $letter
@@ -1295,36 +1335,36 @@ function New-Icon($name) {
 $installed = @{}
 $marks = @{}
 function New-Card($app) {
-    $row = New-Object Windows.Controls.DockPanel
-    $icon = New-Icon $app.Name
+    $row = [Windows.Controls.DockPanel]::new()
+    $icon = New-IconSlot $app.Name
     $icon.Margin = '0,0,12,0'; $icon.VerticalAlignment = 'Center'
     [Windows.Controls.DockPanel]::SetDock($icon, 'Left')
     [void]$row.Children.Add($icon)
     if ($OpenSource -contains $app.Name) {
-        $dot = New-Object Windows.Shapes.Ellipse
+        $dot = [Windows.Shapes.Ellipse]::new()
         $dot.Width = 8; $dot.Height = 8; $dot.Fill = $brush.ConvertFromString('#6FC98F')
         $dot.Margin = '8,0,0,0'; $dot.VerticalAlignment = 'Center'
         [Windows.Controls.DockPanel]::SetDock($dot, 'Right')
         [void]$row.Children.Add($dot)
     }
-    $mark = New-Object Windows.Shapes.Path
+    $mark = [Windows.Shapes.Path]::new()
     $mark.Data = [Windows.Media.Geometry]::Parse('M 0,4 L 3.5,7.5 L 10,0')
     $mark.Stroke = $brush.ConvertFromString('#8EC7F2'); $mark.StrokeThickness = 2
     $mark.Margin = '8,0,0,0'; $mark.VerticalAlignment = 'Center'; $mark.Visibility = 'Collapsed'
     [Windows.Controls.DockPanel]::SetDock($mark, 'Right')
     [void]$row.Children.Add($mark)
     $marks[$app.Id] = $mark
-    $label = New-Object Windows.Controls.TextBlock
+    $label = [Windows.Controls.TextBlock]::new()
     $label.Text = $app.Name; $label.FontWeight = 'SemiBold'; $label.TextTrimming = 'CharacterEllipsis'; $label.VerticalAlignment = 'Center'
     [void]$row.Children.Add($label)
-    $card = New-Object Windows.Controls.CheckBox
+    $card = [Windows.Controls.CheckBox]::new()
     $card.Style = $Window.FindResource('Card')
     $card.Content = $row; $card.Tag = $app; $card.ToolTip = "$($app.Name) ($($app.Id))"
     $card
 }
 
 $view = @{ Category = 'All'; Installed = $false }
-$chips = New-Object Collections.ArrayList
+$chips = [Collections.ArrayList]::new()
 function Update-Filter {
     $q = $ui.SearchBox.Text.Trim()
     foreach ($group in $groups) {
@@ -1351,7 +1391,7 @@ function Update-Filter {
     }
 }
 function Add-Chip($category) {
-    $chip = New-Object Windows.Controls.Button
+    $chip = [Windows.Controls.Button]::new()
     $chip.Content = $category; $chip.Tag = $category; $chip.Padding = '11,5'; $chip.Margin = '0,0,6,6'; $chip.FontSize = 13
     Register-Text $chip 'Content'
     $chip.Add_Click({
@@ -1363,14 +1403,14 @@ function Add-Chip($category) {
     [void]$ui.CategoryPanel.Children.Add($chip); [void]$chips.Add($chip)
 }
 
-$appBoxes = New-Object Collections.ArrayList
-$builtInBoxes = New-Object Collections.ArrayList
-$groups = New-Object Collections.ArrayList
+$appBoxes = [Collections.ArrayList]::new()
+$builtInBoxes = [Collections.ArrayList]::new()
+$groups = [Collections.ArrayList]::new()
 Add-Chip 'All'
 foreach ($category in @($Apps | ForEach-Object { $_.Category } | Select-Object -Unique)) {
-    $group = New-Object Windows.Controls.StackPanel
+    $group = [Windows.Controls.StackPanel]::new()
     $group.Tag = $category
-    $wrap = New-Object Windows.Controls.WrapPanel
+    $wrap = [Windows.Controls.WrapPanel]::new()
     [void]$group.Children.Add((New-Heading $category)); [void]$group.Children.Add($wrap)
     foreach ($app in @($Apps | Where-Object { $_.Category -eq $category })) {
         $card = New-Card $app
@@ -1379,20 +1419,20 @@ foreach ($category in @($Apps | ForEach-Object { $_.Category } | Select-Object -
     [void]$ui.AppPanel.Children.Add($group); [void]$groups.Add($group)
     Add-Chip $category
 }
-$otherGroup = New-Object Windows.Controls.StackPanel
-$otherPanel = New-Object Windows.Controls.WrapPanel
+$otherGroup = [Windows.Controls.StackPanel]::new()
+$otherPanel = [Windows.Controls.WrapPanel]::new()
 [void]$otherGroup.Children.Add((New-Heading 'Other programs on this PC')); [void]$otherGroup.Children.Add($otherPanel)
 [void]$ui.AppPanel.Children.Add($otherGroup)
 function New-OtherCard($name) {
-    $row = New-Object Windows.Controls.DockPanel
+    $row = [Windows.Controls.DockPanel]::new()
     $icon = New-Icon $name
     $icon.Margin = '0,0,12,0'; $icon.VerticalAlignment = 'Center'
     [Windows.Controls.DockPanel]::SetDock($icon, 'Left')
     [void]$row.Children.Add($icon)
-    $label = New-Object Windows.Controls.TextBlock
+    $label = [Windows.Controls.TextBlock]::new()
     $label.Text = $name; $label.TextTrimming = 'CharacterEllipsis'; $label.VerticalAlignment = 'Center'
     [void]$row.Children.Add($label)
-    $border = New-Object Windows.Controls.Border
+    $border = [Windows.Controls.Border]::new()
     $border.Width = 214; $border.Margin = '0,0,8,8'; $border.Padding = '12,11'; $border.CornerRadius = 8; $border.BorderThickness = 1
     $border.Background = $brush.ConvertFromString('#14171A'); $border.BorderBrush = $brush.ConvertFromString('#2B2F35')
     $border.Child = $row; $border.Tag = $name; $border.ToolTip = $name
@@ -1421,7 +1461,7 @@ Update-Filter
 
 # Installed apps: ask winget in the background and put a check mark on their cards
 $scan = @{ PS = $null; Handle = $null; Again = $false }
-$scanTimer = New-Object Windows.Threading.DispatcherTimer
+$scanTimer = [Windows.Threading.DispatcherTimer]::new()
 $scanTimer.Interval = [TimeSpan]::FromMilliseconds(300)
 function Start-Scan {
     # Something changed while a check was running: check once more afterwards
@@ -1442,7 +1482,8 @@ function Start-Scan {
             'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
         ) | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object { ([string]$_.DisplayName).Trim() } | Sort-Object -Unique)
         $packages = @(try { Get-AppxPackage | ForEach-Object { $_.Name } } catch { })
-        [pscustomobject]@{ Ids = $ids; Names = $names; Packages = $packages }
+        $user = try { (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName } catch { }
+        [pscustomobject]@{ Ids = $ids; Names = $names; Packages = $packages; User = $user }
     }.ToString())
     $scan.Handle = $scan.PS.BeginInvoke()
     Write-Console 'Checking which apps are installed...'
@@ -1454,6 +1495,9 @@ $scanTimer.Add_Tick({
     try {
         $result = @($scan.PS.EndInvoke($scan.Handle))[0]
         $installed.Clear()
+        if ($result.User -and $result.User -ne $identity.Identity.Name) {
+            Write-Console "You are signed in as $($result.User), but NewRig runs as $($identity.Identity.Name). Personal tweaks will go to that account." 'Yellow'
+        }
         foreach ($id in @($result.Ids) + @($result.Packages)) { if ($id) { $installed[[string]$id] = $true } }
         foreach ($app in @($Apps | Where-Object { $_.RunSetup })) {
             if (@($result.Names | Where-Object { $_ -like "$($app.Name) Player*" -or $_ -eq $app.Name }).Count) { $installed[$app.Id] = $true } else { $installed.Remove($app.Id) }
@@ -1485,10 +1529,10 @@ foreach ($p in $BuiltIns) {
 $riskColors = @{ 1 = '#6FC98F'; 2 = '#F0CF65'; 3 = '#F07A6A' }
 $riskTexts = @{ 1 = 'Safe'; 2 = 'Has a side effect'; 3 = 'Can cost you something' }
 function New-RiskBars($level) {
-    $bars = New-Object Windows.Controls.StackPanel
+    $bars = [Windows.Controls.StackPanel]::new()
     $bars.Orientation = 'Horizontal'; $bars.VerticalAlignment = 'Top'; $bars.Margin = '0,3,12,0'
     foreach ($n in 1..3) {
-        $bar = New-Object Windows.Controls.Border
+        $bar = [Windows.Controls.Border]::new()
         $bar.Width = 4; $bar.Height = 4 + 4 * $n; $bar.CornerRadius = 1; $bar.Margin = '0,0,2,0'; $bar.VerticalAlignment = 'Bottom'
         $bar.Background = $brush.ConvertFromString($(if ($n -le $level) { $riskColors[$level] } else { '#363B43' }))
         [void]$bars.Children.Add($bar)
@@ -1497,7 +1541,7 @@ function New-RiskBars($level) {
 }
 foreach ($level in 1..3) {
     [void]$ui.RiskLegend.Children.Add((New-RiskBars $level))
-    $text = New-Object Windows.Controls.TextBlock
+    $text = [Windows.Controls.TextBlock]::new()
     $text.Text = $riskTexts[$level]; $text.Foreground = $gray; $text.FontSize = 13; $text.Margin = '0,0,28,0'
     Register-Text $text 'Text'
     [void]$ui.RiskLegend.Children.Add($text)
@@ -1505,26 +1549,26 @@ foreach ($level in 1..3) {
 
 # Tweak list
 $tweakLabels = @{}
-$tweakBoxes = New-Object Collections.ArrayList
+$tweakBoxes = [Collections.ArrayList]::new()
 foreach ($g in ($Tweaks | Group-Object Category)) {
     [void]$ui.TweakPanel.Children.Add((New-Heading $g.Name))
-    $wrap = New-Object Windows.Controls.WrapPanel
+    $wrap = [Windows.Controls.WrapPanel]::new()
     [void]$ui.TweakPanel.Children.Add($wrap)
     foreach ($t in $g.Group) {
-        $c = New-Object Windows.Controls.CheckBox
-        $s = New-Object Windows.Controls.StackPanel
-        $a = New-Object Windows.Controls.TextBlock; $a.Text = $t.Name
-        $d = New-Object Windows.Controls.TextBlock; $d.Text = $t.Description; $d.FontSize = 12; $d.Foreground = $gray; $d.TextWrapping = 'Wrap'
+        $c = [Windows.Controls.CheckBox]::new()
+        $s = [Windows.Controls.StackPanel]::new()
+        $a = [Windows.Controls.TextBlock]::new(); $a.Text = $t.Name
+        $d = [Windows.Controls.TextBlock]::new(); $d.Text = $t.Description; $d.FontSize = 12; $d.Foreground = $gray; $d.TextWrapping = 'Wrap'
         Register-Text $d 'Text'
         [void]$s.Children.Add($a); [void]$s.Children.Add($d)
         if ($t.Note) {
-            $n = New-Object Windows.Controls.TextBlock
+            $n = [Windows.Controls.TextBlock]::new()
             $n.Text = $t.Note; $n.FontSize = 12; $n.TextWrapping = 'Wrap'
             $n.Foreground = $brush.ConvertFromString($(if ($t.Risk -eq 1) { '#A3A9B3' } else { $riskColors[$t.Risk] }))
             Register-Text $n 'Text'
             [void]$s.Children.Add($n)
         }
-        $row = New-Object Windows.Controls.DockPanel
+        $row = [Windows.Controls.DockPanel]::new()
         $bars = New-RiskBars $t.Risk
         [Windows.Controls.DockPanel]::SetDock($bars, 'Left')
         [void]$row.Children.Add($bars); [void]$row.Children.Add($s)
@@ -1563,7 +1607,7 @@ function Show-Info($text) { [void][Windows.MessageBox]::Show($Window, $text, 'Ne
 function Start-Work($type, $items = @()) {
     if (-not $Sync.Done) { return }
     $Sync.Done = $false; $Sync.Explorer = $false; $Sync.Completed = @(); $Sync.Progress = 0; $Sync.Item = ''; $Sync.Status = L 'Working'
-    $running.Total = $items.Count; $running.Item = ''; $running.LastLine = ''
+    $running.Total = $items.Count; $running.Item = ''; $running.LastLine = ''; $running.Since = Get-Date
     foreach ($b in $buttons) { $b.IsEnabled = $false }
     $ui.ProgressIcon.Content = $null; $ui.CountText.Text = ''; $ui.Status.Text = $Sync.Status
     $ui.Bar.Value = 0; $ui.Bar.IsIndeterminate = ($items.Count -le 1)
@@ -1579,7 +1623,7 @@ function Start-Work($type, $items = @()) {
     $timer.Start()
 }
 
-$timer = New-Object Windows.Threading.DispatcherTimer
+$timer = [Windows.Threading.DispatcherTimer]::new()
 $timer.Interval = [TimeSpan]::FromMilliseconds(150)
 $timer.Add_Tick({
     $done = $Sync.Done -or $running.Handle.IsCompleted
@@ -1589,7 +1633,6 @@ $timer.Add_Tick({
         Write-Console $line
         $running.LastLine = $line
     }
-    $ui.Status.Text = $Sync.Status
     $ui.Bar.Value = $Sync.Progress
     $Window.TaskbarItemInfo.ProgressValue = $Sync.Progress / 100
     if ($running.Total) {
@@ -1597,11 +1640,14 @@ $timer.Add_Tick({
         $ui.CountText.Text = '{0} / {1}' -f [Math]::Min($finished + 1, $running.Total), $running.Total
     }
     if ($Sync.Item -and $Sync.Item -ne $running.Item) {
-        $running.Item = $Sync.Item
+        $running.Item = $Sync.Item; $running.Since = Get-Date
         $icon = New-Icon $running.Item
         $icon.Width = 34; if ($icon -isnot [Windows.Controls.TextBlock]) { $icon.Height = 34 }
         $ui.ProgressIcon.Content = $icon
     }
+    # The clock shows that a long download is still running
+    $seconds = [int]((Get-Date) - $running.Since).TotalSeconds
+    $ui.Status.Text = if ($seconds -ge 3) { '{0}   {1}:{2:00}' -f $Sync.Status, [Math]::Floor($seconds / 60), ($seconds % 60) } else { $Sync.Status }
     if ($done) {
         $timer.Stop()
         try { [void]$running.PS.EndInvoke($running.Handle) } catch { $ui.LogBox.AppendText("ERROR: $($_.Exception.Message)`r`n") }
@@ -1704,6 +1750,6 @@ public static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref
         [void][NewRig.TitleBar]::DwmSetWindowAttribute($handle, 36, [ref]$text, 4)
     } catch { }
 })
-$Window.Add_ContentRendered({ Start-Scan })
+$Window.Add_ContentRendered({ Start-IconLoad; Start-Scan })
 [void]$Window.ShowDialog()
 Write-Console 'NewRig closed.'
