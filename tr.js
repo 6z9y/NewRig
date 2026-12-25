@@ -1,4 +1,7 @@
 window.STRINGS={
+  "Run": "Çalıştır",
+  "This is a demo. Nothing gets installed on your PC.": "Bu bir deneme. Bilgisayarına hiçbir şey kurulmaz.",
+  "The demo could not load. Refresh the page and try again.": "Deneme açılamadı. Sayfayı yenileyip tekrar dene.",
   "Browsers": "Tarayıcılar",
   "Chat": "Sohbet",
   "Game launchers": "Oyunlar",

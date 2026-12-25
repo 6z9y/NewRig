@@ -43,10 +43,41 @@ nav{display:flex;flex-wrap:wrap;gap:6px 32px;margin-top:26px}
 nav>*,#l{display:flex;align-items:center;gap:9px;padding:8px 0;color:var(--muted);font-weight:500;font-size:16px;transition:color .15s}
 nav>:hover,#l:hover{color:var(--text)}
 #l{position:absolute;top:20px;right:28px;font-size:15px}
-.v{width:min(1180px,100% - 48px);margin:clamp(44px,8svh,84px) auto 0;aspect-ratio:1584/920;border-radius:10px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 30px 80px #0009}
-.v video{display:block;width:100%;height:100%;object-fit:cover;object-position:0 0}
+.v{position:relative;width:min(1180px,100% - 48px);height:min(760px,86svh);margin:clamp(44px,8svh,84px) auto 0;border-radius:10px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 30px 80px #0009;scroll-margin-top:7svh;font-size:14px;line-height:1.4}
+.v [hidden]{display:none!important}
+.poster{position:absolute;inset:0;width:100%}.poster img{display:block;width:100%;height:100%;object-fit:cover;object-position:0 0;opacity:.45;transition:opacity .2s}.poster:hover img{opacity:.6}
+.poster span{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;display:flex;align-items:center;gap:10px;padding:13px 26px 13px 22px;border-radius:9px;background:var(--blue);color:#101214;font-weight:650;font-size:18px;box-shadow:0 10px 40px #000a}
+.dn{text-align:center;color:#8b929d;font-size:14px;margin:18px 24px 0}
+.act{display:flex}#r{display:flex;align-items:center;gap:7px;padding:0 6px 0 16px;color:var(--blue);font:500 14px HG,"Segoe UI",sans-serif}#r .i{width:14px;height:14px}#r:hover{color:var(--text)}#r:focus-visible{outline-offset:-4px}
+.con{position:absolute;inset:0;padding:22px;margin:0;background:#0c0c0c;color:#ccc;font:clamp(7px,1.75vw,14px)/1.35 Consolas,JB,monospace;overflow:auto;white-space:pre-wrap}.con .c{color:#61d6d6;white-space:pre}.con .y{color:#f9f1a5}.con .d{color:#767676;padding:0}
+.v:has(.win){animation:none}
+.win{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);font-family:"Segoe UI",HG,system-ui,sans-serif;animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.97)}}
+.win .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px}.mini{width:16px;height:16px}.tag{padding:1px 7px;border-radius:4px;background:#24282e;color:var(--muted);font-size:11px}
+.tabs{display:flex;align-items:center;gap:24px;padding:4px 20px 12px;overflow-x:auto;scrollbar-width:none;flex:none}.tab{padding:7px 2px;border-bottom:2px solid transparent;color:var(--muted);white-space:nowrap;font-size:15px}.tab[aria-pressed=true]{color:var(--text);border-color:var(--blue)}
+.btn{padding:8px 14px;border-radius:5px;background:#24282e;white-space:nowrap}.btn:hover{opacity:.85}.btn:disabled{opacity:.4;cursor:default}.pri{background:var(--blue);color:#101214}.lang{margin-left:auto;padding:5px 12px}
+.body{flex:1;min-height:0;padding:0 20px 16px}.page{height:100%;display:flex;flex-direction:column}
+.cols{display:flex;gap:16px;height:100%;min-height:0}.side{width:196px;flex:none;display:flex;flex-direction:column;gap:9px;padding:14px;background:var(--panel);border:1px solid #23272d;border-radius:8px;overflow:auto}.count{font-size:15px;font-weight:600}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.find{width:100%;padding:8px 11px;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;border-radius:4px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:none}.chip{padding:4px 11px;border-radius:5px;background:#24282e;font-size:13px;white-space:nowrap}.chip[aria-pressed=true]{background:var(--blue);color:#101214}
+.scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-color:#454b54 transparent;scrollbar-width:thin;padding:0 6px 8px 1px}
+.v h4{margin:12px 0 7px;font-size:15px;font-weight:600}.wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
+.card{display:flex;align-items:center;gap:11px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;text-align:left;font-weight:600;min-width:0}.card:hover{border-color:#5a616c}.card[aria-pressed=true]{border-color:var(--blue);background:#1b2a37}
+.v .ic{width:22px;height:22px;flex:none;object-fit:contain;text-align:center;color:var(--blue)}.name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mark{color:var(--blue)}.dot{width:7px;height:7px;border-radius:50%;background:#6fc98f;flex:none}
+.check{display:flex;align-items:center;gap:9px;cursor:pointer}.v input[type=checkbox]{width:17px;height:17px;margin:0;flex:none;accent-color:var(--blue);cursor:pointer}
+.legend{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:12.5px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding-bottom:10px}.top>.legend{flex:1 1 280px}.row{display:flex;flex-wrap:wrap;gap:8px}
+.risk{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.risk i{width:4px;height:8px;border-radius:1px;background:#363b43}.risk i:nth-child(2){height:12px}.risk i:nth-child(3){height:16px}
+.r1 i:first-child{background:#6fc98f}.r2 i:not(:last-child){background:#f0cf65}.r3 i{background:#f07a6a}.risks .risk:not(:first-child){margin-left:16px}
+.two .wrap{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px 24px}.tweak{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.txt{min-width:0}.txt b{display:block;font-weight:400;white-space:pre-wrap}.txt .on{color:var(--blue)}.txt small{display:block;font-size:12px;color:var(--muted)}.txt .n2{color:#f0cf65}.txt .n3{color:#f07a6a}
+.tools{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.tool{display:flex;align-items:center;gap:12px;width:min(340px,100%);flex:none}.v .tool .ic{width:18px;height:18px}
+.prog{display:flex;align-items:center;gap:10px;margin:0 20px 16px;padding:13px 16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;flex:none}.slot:empty{display:none}.mid{flex:1;min-width:0;margin-right:6px}.st{display:flex;justify-content:space-between;gap:12px;font-size:15px}.st b{font-weight:600}.num{color:var(--blue);font-weight:600;white-space:nowrap}
+.line{height:7px;margin-top:8px;background:#24282e}.line i{display:block;height:100%;width:0;background:var(--blue);transition:width linear}
+.log{margin:0 20px 16px;padding:10px 12px;height:110px;flex:none;overflow:auto;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:12px/1.5 Consolas,JB,monospace;white-space:pre-wrap}
+.shade{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#08090ba6}.msg{width:min(420px,100%);max-height:100%;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}.msg p{margin:0 0 18px;white-space:pre-wrap}.msg .row{justify-content:flex-end}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.v{animation:v linear both;animation-timeline:view();animation-range:entry 0% cover 45%}@keyframes v{from{transform:perspective(1400px) rotateX(9deg) scale(.93)}to{transform:none}}}}
-@media(max-width:620px){.v{width:auto;margin-left:24px;margin-right:0;height:360px;aspect-ratio:auto;border-radius:10px 0 0 10px}}
+@media(max-width:760px){.v{width:auto;margin-left:12px;margin-right:12px;height:min(700px,88svh)}.tabs{gap:18px;padding:4px 14px 10px}.body{padding:0 14px 12px}.cols{flex-direction:column;gap:10px}.side{width:auto;flex-flow:row wrap;padding:10px;gap:8px;align-items:center;overflow:visible}.side .count{width:100%}.main{min-height:0}.lang{display:none}.side>.legend{display:none}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wrap{grid-template-columns:1fr 1fr}.two .wrap{grid-template-columns:1fr}.card{padding:9px;gap:8px;font-size:13px}.btn{padding:7px 11px;font-size:13px}.prog,.log{margin:0 14px 12px}.prog{flex-wrap:wrap}.mid{flex:1 1 calc(100% - 40px);margin:0}}
 .k{transition:border-color .5s,box-shadow .5s}.k:has(#k.ok){border-color:var(--blue);box-shadow:0 0 0 4px #8ec7f21f;transition-duration:.1s}
 .ft{padding:44px 0 26px;display:flex;justify-content:center;gap:26px;font-size:14px}.ft a{color:#8b929d;padding:6px 0}.ft a:hover{color:var(--text)}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);width:min(760px,calc(100vw - 32px));max-height:84svh;padding:0;overflow:auto;scrollbar-color:#454b54 transparent}
@@ -57,6 +88,7 @@ dialog::backdrop{background:#08090bc4}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 24px;margin-top:12px}.g.w{grid-template-columns:repeat(2,1fr)}
 h3{font-size:14px;font-weight:600;margin:0 0 4px}ul{list-style:none;margin:0;padding:0;color:var(--muted);font-size:15px;line-height:1.4}li{padding:3px 0}
 @media(max-width:620px){.g{grid-template-columns:1fr 1fr}.g.w{grid-template-columns:1fr}nav{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 32px}nav>*{font-size:14.5px;gap:6px}nav .i{width:16px;height:16px}.a{text-wrap:balance}}
+#r b,.poster b{font-weight:inherit}
 </style>
 </head>
 <body style="position:relative">
@@ -66,7 +98,7 @@ h3{font-size:14px;font-weight:600;margin:0 0 4px}ul{list-style:none;margin:0;pad
   <h1><span>www.</span>newrig<span>.dev</span></h1>
   <p class="a" data-t>Your apps and Windows settings, back in one command.</p>
   <div class="k">
-    <div class="b"><span class="s"><svg class="i" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z"/></svg>PowerShell</span><button id="k" type="button"><svg class="i c1" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg><svg class="i c2" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg><span aria-live="polite">Copy</span></button></div>
+    <div class="b"><span class="s"><svg class="i" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z"/></svg>PowerShell</span><span class="act"><button id="r" type="button"><svg class="i" aria-hidden="true" fill="currentColor" viewBox="0 0 16 16"><path d="M4 2.8v10.4c0 .6.65.97 1.16.66l8.5-5.2a.77.77 0 0 0 0-1.32l-8.5-5.2A.77.77 0 0 0 4 2.8Z"/></svg><b data-t>Run</b></button><button id="k" type="button"><svg class="i c1" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg><svg class="i c2" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg><span aria-live="polite">Copy</span></button></span></div>
     <pre><span class="f">irm</span> <span class="u">https://newrig.dev/win</span> <span class="o">|</span> <span class="f">iex</span></pre>
   </div>
   <nav>
@@ -76,7 +108,8 @@ h3{font-size:14px;font-weight:600;margin:0 0 4px}ul{list-style:none;margin:0;pad
     <a href="https://discord.gg/qeeZaUWebt"><svg class="i" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Discord</span></a>
   </nav>
 </main>
-<div class="v"><video id="v" src="demo.mp4" poster="demo.jpg" width="1584" height="920" muted loop playsinline preload="none" aria-label="NewRig installing apps and applying tweaks"></video></div>
+<div class="v"><button type="button" class="poster"><img src="apps.webp" width="1584" height="919" alt="NewRig with four apps selected to install"><span><svg class="i" aria-hidden="true" fill="currentColor" viewBox="0 0 16 16"><path d="M4 2.8v10.4c0 .6.65.97 1.16.66l8.5-5.2a.77.77 0 0 0 0-1.32l-8.5-5.2A.77.77 0 0 0 4 2.8Z"/></svg><b data-t>Run</b></span></button></div>
+<p class="dn" data-t>This is a demo. Nothing gets installed on your PC.</p>
 <footer class="ft"><a href="/faq" data-t>FAQ</a><a href="/terms" data-t>Terms and privacy</a></footer>
 <dialog aria-labelledby="b">
   <div class="h"><span id="b" data-t>What&#x27;s inside</span><button id="x" type="button" aria-label="Close"><svg class="i" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg></button></div>
@@ -93,15 +126,22 @@ texts.forEach(e=>e.en=e.textContent);let lang='en',timer;
 const L=s=>lang==='en'?s:(window.STRINGS||{})[s]||s;
 const showCopy=()=>label.textContent=L(copy.classList.contains('ok')?'Copied':'Copy');
 function apply(x){lang=x;document.documentElement.lang=x;texts.forEach(e=>e.textContent=L(e.en));showCopy();
-  toggle.lastElementChild.textContent=x==='en'?'TR':'EN';$('#x').setAttribute('aria-label',L('Close'));try{localStorage.lang=x}catch{}}
+  toggle.lastElementChild.textContent=x==='en'?'TR':'EN';$('#x').setAttribute('aria-label',L('Close'));try{localStorage.lang=x}catch{}dispatchEvent(new Event('lang'))}
 function setLang(x){if(x==='en'||window.STRINGS)return apply(x);
   const s=document.createElement('script');s.src='tr.js';s.onload=()=>apply(x);document.head.append(s)}
 toggle.onclick=()=>setLang(lang==='en'?'tr':'en');try{if(localStorage.lang==='tr')setLang('tr')}catch{}
 copy.onclick=async()=>{
   try{await navigator.clipboard.writeText(COMMAND)}catch{const t=document.createElement('textarea');t.value=COMMAND;document.body.append(t);t.select();document.execCommand('copy');t.remove();copy.focus()}
   copy.classList.add('ok');showCopy();clearTimeout(timer);timer=setTimeout(()=>{copy.classList.remove('ok');showCopy()},1600)};
-{const v=$('#v');if(matchMedia('(prefers-reduced-motion:reduce)').matches)v.controls=true;
-  else new IntersectionObserver(([e])=>e.isIntersecting?v.play().catch(()=>{v.controls=true}):v.pause(),{threshold:.15}).observe(v)}
+const box=$('.v'),dn=$('.dn');let started=false;
+async function run(){
+  box.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(started)return;started=true;
+  try{if(!window.startDemo)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+    await window.startDemo(box)}
+  catch(e){console.error(e);started=false;box.querySelectorAll('.con,.win').forEach(x=>x.remove());$('.poster').hidden=false;
+    const m='The demo could not load. Refresh the page and try again.';texts.push(Object.assign(dn,{en:m}));dn.textContent=L(m)}}
+$('#r').onclick=$('.poster').onclick=run;
 $('#n').onclick=()=>dialog.showModal();$('#x').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 </script>
 </body>
