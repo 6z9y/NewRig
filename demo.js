@@ -214,7 +214,14 @@ window.startDemo = async root => {
   const close = button('Close', 'btn', () => { card.hidden = true; log.hidden = true });
   const card = el('div', 'prog', slot, el('div', 'mid', el('div', 'st', status, number), el('div', 'line', line)),
     button('Details', 'btn', () => { log.hidden = !log.hidden; log.scrollTop = 1e6 }), close);
-  card.hidden = true; status.setAttribute('role', 'status'); win.append(card, log);
+  // Shown after the first finished job: how to get the real NewRig
+  const site = s => document.documentElement.lang === 'tr' && (window.STRINGS || {})[s] || s;
+  const pitch = el('span'), copy = el('button', 'btn pri'), offer = el('div', 'cta', pitch, copy);
+  let copied = 0;
+  live.push(() => { pitch.textContent = site('Like it? Run the real one on your PC.'); copy.textContent = site(copied ? 'Copied' : 'Copy the command') });
+  copy.onclick = () => { document.querySelector('#k').click(); copied++; update(); setTimeout(() => { copied--; update() }, 1600) };
+  offer.hidden = true;
+  card.hidden = true; status.setAttribute('role', 'status'); win.append(card, log, offer);
   const note = text => { log.append(`[${new Date().toTimeString().slice(0, 8)}] ${text}\n`); log.scrollTop = 1e6 };
 
   async function work(set, doing, finished, change, pace, first) {
@@ -235,7 +242,7 @@ window.startDemo = async root => {
     }
     const end = typeof finished === 'function' ? finished() : fill(finished, set.length, 0);
     status.textContent = end; number.textContent = ''; slot.replaceChildren(); note(end);
-    jobs.forEach(b => { b.disabled = false }); close.hidden = false; busy = false;
+    jobs.forEach(b => { b.disabled = false }); close.hidden = false; offer.hidden = false; busy = false;
   }
 
   // Message box
