@@ -2,6 +2,7 @@
 
 ## Next
 
+- Downloads no longer hang on some PCs
 - Icons on the Tools page
 
 ## 1.1.0

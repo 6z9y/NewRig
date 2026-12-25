@@ -725,6 +725,38 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
         -1978335146 = 'This app only works without administrator rights. Install or remove it from its own site or Windows Settings.'
         -1978335215 = 'The download is newer than the winget list, so winget blocked it. Get it from the official site or try again in a few days.'
     }
+    # winget downloads through Delivery Optimization by default, and that can hang for minutes.
+    # While a job runs it uses the plain Windows downloader. The old settings come back afterwards.
+    $wingetSettings = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json'
+    $savedSettings = Join-Path (Split-Path $Sync.BackupFile) 'winget-settings.json'
+    function Restore-WingetSettings {
+        try {
+            if (-not (Test-Path -LiteralPath $savedSettings)) { return }
+            $text = [IO.File]::ReadAllText($savedSettings)
+            # An empty file means there were no settings before
+            if ($text) { [IO.File]::WriteAllText($wingetSettings, $text) }
+            else { Remove-Item -LiteralPath $wingetSettings, "$wingetSettings.backup" -Force -ErrorAction SilentlyContinue }
+            Remove-Item -LiteralPath $savedSettings -Force
+        } catch { }
+    }
+    function Set-FastDownload {
+        try {
+            # Left over if NewRig was closed in the middle of a job
+            Restore-WingetSettings
+            if (-not (Test-Path -LiteralPath (Split-Path $wingetSettings))) { return }
+            $text = if (Test-Path -LiteralPath $wingetSettings) { [IO.File]::ReadAllText($wingetSettings) } else { '' }
+            # The file may contain comments, which ConvertFrom-Json does not accept
+            $clean = [regex]::Replace($text, '("(?:\\.|[^"\\])*")|//[^\r\n]*|/\*[\s\S]*?\*/', '$1')
+            $settings = if ($clean.Trim()) { $clean | ConvertFrom-Json } else { [pscustomobject]@{} }
+            if (-not $settings.network) { $settings | Add-Member -NotePropertyName network -NotePropertyValue ([pscustomobject]@{}) -Force }
+            if ($settings.network.downloader) { return }
+            $settings.network | Add-Member -NotePropertyName downloader -NotePropertyValue 'wininet' -Force
+            $json = $settings | ConvertTo-Json -Depth 20
+            [void](New-Item (Split-Path $savedSettings) -ItemType Directory -Force)
+            [IO.File]::WriteAllText($savedSettings, $text)
+            [IO.File]::WriteAllText($wingetSettings, $json)
+        } catch { }
+    }
     function Test-Winget {
         if (Get-Command winget -ErrorAction SilentlyContinue) { return $true }
         Log (L 'ERROR: winget not found. Install "App Installer" from the Microsoft Store and try again.')
@@ -735,6 +767,7 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
         $succeeded = 0; $failed = 0; $i = 0; $changed = @(); $failedBefore = 0
         $Sync.Completed = New-Object Collections.ArrayList
         $list = @($Job.Items)
+        if ($Job.Type -in 'Install', 'Update') { Set-FastDownload }
         switch ($Job.Type) {
             { $_ -in 'Install', 'Uninstall' } {
                 if (-not (Test-Winget)) { break }
@@ -921,7 +954,7 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
             }
         }
     } catch { Log ((L 'ERROR: {0}') -f $_.Exception.Message) }
-    finally { $Sync.Done = $true }
+    finally { Restore-WingetSettings; $Sync.Done = $true }
 }
 
 # ==================== INTERFACE ====================
