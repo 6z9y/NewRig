@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Icons on the Tools page
+
 ## 1.1.0
 
 - Opens faster: logos load after the window appears

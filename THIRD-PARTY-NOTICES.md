@@ -7,6 +7,7 @@ Logos in `icons.json` belong to their owners and are only used to identify the a
 - [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), Apache License 2.0
 - [Simple Icons](https://github.com/simple-icons/simple-icons), CC0 1.0. Paths were converted to WPF geometry.
 - [Lobe Icons](https://github.com/lobehub/lobe-icons), MIT License, Copyright (c) LobeHub
+- [Octicons](https://github.com/primer/octicons), MIT License, for the Tools page
 - Chocolatey package repositories and the official repositories and websites of the apps
 
 NewRig is not affiliated with them.
