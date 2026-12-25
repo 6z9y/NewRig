@@ -1,0 +1,9 @@
+// Cloudflare settings for newrig.dev. The whole folder is the site, there is no build step.
+{
+  "name": "newrig",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  }
+}

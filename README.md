@@ -15,7 +15,7 @@ irm https://newrig.dev/win | iex
 - App logos live in `icons.json`.
 - Translations live in `tr.json` (app) and `tr.js` (site).
 
-The site lives in this repo too: `index.html`, `faq.html`, `terms.html`, `404.html`, `_headers` and `_redirects`.
+The site lives in this repo too: `index.html`, `faq.html`, `terms.html`, `404.html`, `_headers`, `_redirects`, `wrangler.jsonc` and `.assetsignore`.
 
 ## License
 
