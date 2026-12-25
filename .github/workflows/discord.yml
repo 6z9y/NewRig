@@ -1,0 +1,65 @@
+# Posts every push and every release to the Discord updates channel.
+# Needs a repository secret named DISCORD_WEBHOOK. Without it, nothing is posted.
+name: Discord
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret, nothing to post."; exit 0; fi
+
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            jq '{
+              title: ((.release.name // "") | if . == "" then "New release" else . end),
+              url: .release.html_url,
+              description: ((.release.body // "")[0:3500]),
+              timestamp: .release.published_at
+            }' "$GITHUB_EVENT_PATH" > embed.json
+          else
+            before=$(jq -r .before "$GITHUB_EVENT_PATH")
+            after=$(jq -r .after "$GITHUB_EVENT_PATH")
+            # Compare fails for a first push or a rewritten history: use the last commit alone
+            gh api "repos/$GITHUB_REPOSITORY/compare/$before...$after" > diff.json 2>/dev/null ||
+              gh api "repos/$GITHUB_REPOSITORY/commits/$after" > diff.json
+            jq --slurpfile diff diff.json '
+              ($diff[0].files // []) as $files
+              | (.commits | length) as $n
+              | {
+                  title: "[\(.repository.name)] \($n) new commit\(if $n == 1 then "" else "s" end)",
+                  url: .compare,
+                  description: ("`\(.after[0:7])`\n\n" + ([.commits[-10:][].message | split("\n")[0][0:200] | "• " + .] | join("\n"))),
+                  fields: [
+                    { name: "Files", value: "\($files | length) modified", inline: true },
+                    { name: "Additions", value: "+\([$files[].additions] | add // 0)", inline: true },
+                    { name: "Deletions", value: "-\([$files[].deletions] | add // 0)", inline: true }
+                  ],
+                  timestamp: .head_commit.timestamp
+                }' "$GITHUB_EVENT_PATH" > embed.json
+          fi
+
+          # Mentions are off, so a commit message can never ping anyone
+          jq --slurpfile embed embed.json '{
+            allowed_mentions: { parse: [] },
+            embeds: [$embed[0] + {
+              color: 9357298,
+              author: { name: .sender.login, url: .sender.html_url, icon_url: .sender.avatar_url },
+              footer: { text: "GitHub", icon_url: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" }
+            }]
+          }' "$GITHUB_EVENT_PATH" > message.json
+          curl --fail-with-body -sS --retry 3 -H 'Content-Type: application/json' -d @message.json "$WEBHOOK"

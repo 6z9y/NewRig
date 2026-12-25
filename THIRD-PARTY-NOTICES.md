@@ -14,6 +14,7 @@ NewRig is not affiliated with them.
 ## Site
 
 - Icons: [Octicons](https://github.com/primer/octicons), MIT License, Copyright (c) GitHub Inc.
+- Discord icon: [Simple Icons](https://github.com/simple-icons/simple-icons), CC0 1.0
 - Fonts: Hanken Grotesk and JetBrains Mono, SIL Open Font License 1.1
 
 ## License texts
