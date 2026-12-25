@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--text);color-scheme:dark;font:17px
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
 button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
 .i{width:18px;height:18px;flex:none;display:block}
-main{min-height:100svh;max-width:688px;margin:0 auto;padding:72px 24px;display:flex;flex-direction:column;justify-content:center}
+main{max-width:688px;margin:0 auto;padding:clamp(76px,12svh,132px) 24px 0}
 .m{display:block;margin:0 0 24px}
 h1 span{color:#7d8591}
 h1{font-size:clamp(38px,9vw,62px);line-height:1;letter-spacing:-.035em;font-weight:700;margin:0 0 14px}
@@ -43,7 +43,12 @@ nav{display:flex;flex-wrap:wrap;gap:6px 32px;margin-top:26px}
 nav>*,#l{display:flex;align-items:center;gap:9px;padding:8px 0;color:var(--muted);font-weight:500;font-size:16px;transition:color .15s}
 nav>:hover,#l:hover{color:var(--text)}
 #l{position:absolute;top:20px;right:28px;font-size:15px}
-.ft{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;gap:26px;font-size:14px}.ft a{color:#8b929d;padding:6px 0}.ft a:hover{color:var(--text)}
+.v{width:min(1180px,100% - 48px);margin:clamp(44px,8svh,84px) auto 0;aspect-ratio:1584/920;border-radius:10px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 30px 80px #0009}
+.v video{display:block;width:100%;height:100%;object-fit:cover;object-position:0 0}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.v{animation:v linear both;animation-timeline:view();animation-range:entry 0% cover 45%}@keyframes v{from{transform:perspective(1400px) rotateX(9deg) scale(.93)}to{transform:none}}}}
+@media(max-width:620px){.v{width:auto;margin-left:24px;margin-right:0;height:360px;aspect-ratio:auto;border-radius:10px 0 0 10px}}
+.k{transition:border-color .5s,box-shadow .5s}.k:has(#k.ok){border-color:var(--blue);box-shadow:0 0 0 4px #8ec7f21f;transition-duration:.1s}
+.ft{padding:44px 0 26px;display:flex;justify-content:center;gap:26px;font-size:14px}.ft a{color:#8b929d;padding:6px 0}.ft a:hover{color:var(--text)}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);width:min(760px,calc(100vw - 32px));max-height:84svh;padding:0;overflow:auto;scrollbar-color:#454b54 transparent}
 dialog::backdrop{background:#08090bc4}
 .h{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:16px 26px}
@@ -71,6 +76,7 @@ h3{font-size:14px;font-weight:600;margin:0 0 4px}ul{list-style:none;margin:0;pad
     <a href="https://discord.gg/qeeZaUWebt"><svg class="i" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Discord</span></a>
   </nav>
 </main>
+<div class="v"><video id="v" src="demo.mp4" poster="demo.jpg" width="1584" height="920" muted loop playsinline preload="none" aria-label="NewRig installing apps and applying tweaks"></video></div>
 <footer class="ft"><a href="/faq" data-t>FAQ</a><a href="/terms" data-t>Terms and privacy</a></footer>
 <dialog aria-labelledby="b">
   <div class="h"><span id="b" data-t>What&#x27;s inside</span><button id="x" type="button" aria-label="Close"><svg class="i" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg></button></div>
@@ -94,6 +100,8 @@ toggle.onclick=()=>setLang(lang==='en'?'tr':'en');try{if(localStorage.lang==='tr
 copy.onclick=async()=>{
   try{await navigator.clipboard.writeText(COMMAND)}catch{const t=document.createElement('textarea');t.value=COMMAND;document.body.append(t);t.select();document.execCommand('copy');t.remove();copy.focus()}
   copy.classList.add('ok');showCopy();clearTimeout(timer);timer=setTimeout(()=>{copy.classList.remove('ok');showCopy()},1600)};
+{const v=$('#v');if(matchMedia('(prefers-reduced-motion:reduce)').matches)v.controls=true;
+  else new IntersectionObserver(([e])=>e.isIntersecting?v.play().catch(()=>{v.controls=true}):v.pause(),{threshold:.15}).observe(v)}
 $('#n').onclick=()=>dialog.showModal();$('#x').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 </script>
 </body>
