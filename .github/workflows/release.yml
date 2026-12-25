@@ -1,0 +1,55 @@
+# Publishes a release when $Version in NewRig.ps1 has no release yet.
+# The notes come from the matching section of CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [NewRig.ps1, CHANGELOG.md, .github/workflows/release.yml]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh repo clone "$GITHUB_REPOSITORY" repo -- --depth 1 --quiet
+          version=$(tr -d '\r' < repo/NewRig.ps1 | sed -n "s/^\$Version = '\([0-9][0-9.]*\)'$/\1/p")
+          if [ -z "$version" ]; then echo "No version found in NewRig.ps1"; exit 1; fi
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "$tag is already out."; exit 0; fi
+
+          tr -d '\r' < repo/CHANGELOG.md | awk -v v="$version" '/^## /{on = ($2 == v); next} on' | sed -e '/./,$!d' > notes.md
+          printf '\nRun it in PowerShell:\n\n```powershell\nirm https://newrig.dev/win | iex\n```\n' >> notes.md
+
+          mkdir NewRig
+          for file in NewRig.ps1 Run.bat icons.json tr.json LICENSE THIRD-PARTY-NOTICES.md; do cp "repo/$file" NewRig/; done
+          # Windows line endings
+          sed -i 's/\r*$/\r/' NewRig/NewRig.ps1 NewRig/Run.bat
+          zip -qr "NewRig-$version.zip" NewRig
+          gh release create "$tag" "NewRig-$version.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NewRig $version" --notes-file notes.md
+
+          # Releases made by a workflow do not start other workflows, so tell Discord from here
+          if [ -z "$WEBHOOK" ]; then exit 0; fi
+          jq --arg version "$version" --arg tag "$tag" --rawfile notes notes.md '{
+            allowed_mentions: { parse: [] },
+            embeds: [{
+              title: "NewRig \($version)",
+              url: "\(.repository.html_url)/releases/tag/\($tag)",
+              description: $notes[0:3500],
+              color: 9357298,
+              author: { name: .sender.login, url: .sender.html_url, icon_url: .sender.avatar_url },
+              footer: { text: "New release", icon_url: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" }
+            }]
+          }' "$GITHUB_EVENT_PATH" > message.json
+          curl --fail-with-body -sS --retry 3 -H 'Content-Type: application/json' -d @message.json "$WEBHOOK"
