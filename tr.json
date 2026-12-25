@@ -224,5 +224,6 @@
   "Back to the Windows default: {0} (it was already on before NewRig)": "Windows varsayılanına döndü: {0} (NewRig'den önce de açıktı)",
   "Skipped: {0} (it is not on)": "Atlandı: {0} (zaten açık değil)",
   "Desktop shortcuts": "Masaüstüne kısayol",
-  "  Added a desktop shortcut.": "  Masaüstüne kısayol eklendi."
+  "  Added a desktop shortcut.": "  Masaüstüne kısayol eklendi.",
+  "Hide installed apps": "Kurulu olanları gizle"
 }

@@ -1189,6 +1189,10 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
                   <CheckBox x:Name="ChkInstalled" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                   <TextBlock x:Name="InstalledLabel" Text="Installed on this PC" Foreground="#A3A9B3" FontSize="12" TextWrapping="Wrap"/>
                 </DockPanel>
+                <DockPanel Margin="17,0,0,14">
+                  <CheckBox x:Name="ChkHideInstalled" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  <TextBlock x:Name="HideInstalledLabel" Text="Hide installed apps" Foreground="#A3A9B3" FontSize="12" TextWrapping="Wrap"/>
+                </DockPanel>
                 <DockPanel>
                   <Ellipse Width="8" Height="8" Fill="#6FC98F" DockPanel.Dock="Left" Margin="1,5,8,0" VerticalAlignment="Top"/>
                   <TextBlock x:Name="LegendLabel" Text="Open source: anyone can read the code" Foreground="#A3A9B3" FontSize="12" TextWrapping="Wrap"/>
@@ -1354,7 +1358,7 @@ foreach ($name in @($ui.Keys)) {
 }
 Register-Text $ui.SearchLabel 'Text'
 foreach ($name in 'DetailsButton', 'CloseButton', 'ExplorerButton') { Register-Text $ui[$name] 'Content' }
-foreach ($name in 'LegendLabel', 'InstalledLabel', 'BuiltInNote', 'DnsLabel') { Register-Text $ui[$name] 'Text' }
+foreach ($name in 'LegendLabel', 'InstalledLabel', 'HideInstalledLabel', 'BuiltInNote', 'DnsLabel') { Register-Text $ui[$name] 'Text' }
 function Update-Language {
     foreach ($m in $texts) { $m.Element.($m.Property) = L $m.English }
     $ui.BtnLanguage.Content = if ($Sync.Language -eq 'tr') { 'EN' } else { 'TR' }
@@ -1500,7 +1504,7 @@ function New-Card($app) {
     $card
 }
 
-$view = @{ Category = 'All'; Installed = $false }
+$view = @{ Category = 'All'; Installed = $false; HideInstalled = $false }
 $chips = [Collections.ArrayList]::new()
 function Update-Filter {
     $q = $ui.SearchBox.Text.Trim()
@@ -1508,7 +1512,10 @@ function Update-Filter {
         $n = 0
         $inCategory = $q -or $view.Category -eq 'All' -or $view.Category -eq $group.Tag
         foreach ($c in $group.Children[1].Children) {
-            $hidden = $view.Installed -and -not $installed.ContainsKey($c.Tag.Id)
+            $onPC = $installed.ContainsKey($c.Tag.Id)
+            $hidden = ($view.Installed -and -not $onPC) -or ($view.HideInstalled -and $onPC)
+            # Never leave a hidden app selected
+            if ($view.HideInstalled -and $onPC -and $c.IsChecked) { $c.IsChecked = $false }
             $match = $inCategory -and (-not $hidden) -and ((-not $q) -or $c.Tag.Name.IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0)
             $c.Visibility = if ($match) { $n++; 'Visible' } else { 'Collapsed' }
         }
@@ -1589,6 +1596,14 @@ $ui.AppScroll.Add_SizeChanged({ Update-CardWidth })
 $ui.BuiltInScroll.Add_SizeChanged({ Set-CardWidth $builtInBoxes ($ui.BuiltInScroll.ActualWidth - 14) })
 $ui.ChkInstalled.Add_Click({
     $view.Installed = [bool]$ui.ChkInstalled.IsChecked
+    # Showing only installed apps and hiding them cannot go together
+    if ($view.Installed) { $view.HideInstalled = $false; $ui.ChkHideInstalled.IsChecked = $false }
+    Update-Filter
+    $ui.AppScroll.ScrollToTop()
+})
+$ui.ChkHideInstalled.Add_Click({
+    $view.HideInstalled = [bool]$ui.ChkHideInstalled.IsChecked
+    if ($view.HideInstalled) { $view.Installed = $false; $ui.ChkInstalled.IsChecked = $false }
     Update-Filter
     $ui.AppScroll.ScrollToTop()
 })
