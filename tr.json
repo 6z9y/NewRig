@@ -222,5 +222,7 @@
   "The download did not get through. The site may be down or blocked on your network.": "İndirme tamamlanamadı. Site kapalı veya ağında engelli olabilir.",
   "Skipped: {0} (it was already like this before NewRig, change it in Windows Settings)": "Atlandı: {0} (NewRig'den önce de böyleydi, Windows Ayarları'ndan değiştir)",
   "Back to the Windows default: {0} (it was already on before NewRig)": "Windows varsayılanına döndü: {0} (NewRig'den önce de açıktı)",
-  "Skipped: {0} (it is not on)": "Atlandı: {0} (zaten açık değil)"
+  "Skipped: {0} (it is not on)": "Atlandı: {0} (zaten açık değil)",
+  "Desktop shortcuts": "Masaüstüne kısayol",
+  "  Added a desktop shortcut.": "  Masaüstüne kısayol eklendi."
 }

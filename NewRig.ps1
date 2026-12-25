@@ -710,6 +710,64 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
         $shortcut.TargetPath = $target.FullName; $shortcut.WorkingDirectory = $target.DirectoryName
         $shortcut.Save()
     }
+    # Desktop shortcuts. Installers put a shortcut in the Start menu, so the new one there is copied to the desktop.
+    $startFolders = @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms') | Where-Object { $_ })
+    $desktop = [Environment]::GetFolderPath('Desktop')
+    $desktopFolders = @($desktop, [Environment]::GetFolderPath('CommonDesktopDirectory') | Where-Object { $_ })
+    $shortcutList = Join-Path (Split-Path $Sync.BackupFile) 'shortcuts.txt'
+    function Get-StartLinks {
+        $links = @{}
+        foreach ($f in @(Get-ChildItem -LiteralPath $startFolders -Recurse -Filter *.lnk -ErrorAction SilentlyContinue)) { $links[$f.FullName] = $f.LastWriteTimeUtc }
+        $links
+    }
+    function Get-LinkTarget($path) { try { (New-Object -ComObject WScript.Shell).CreateShortcut($path).TargetPath } catch { '' } }
+    # From several shortcuts, the one that opens the app itself: exact name first, then the closest one
+    function Select-Link($paths, $name) {
+        $name = ($name -replace ' \(.*$', '').Trim()
+        $paths | Where-Object { [IO.Path]::GetFileNameWithoutExtension($_) -notmatch 'uninstall|remove|readme|release notes|help|manual|documentation|license|website|safe mode|git gui|kald.r' } |
+            Sort-Object { $n = [IO.Path]::GetFileNameWithoutExtension($_); if ($n -eq $name) { 0 } elseif ($n -like "$name*") { 1 } elseif ($n -like "*$name*") { 2 } else { 3 } }, { [IO.Path]::GetFileName($_).Length } |
+            Select-Object -First 1
+    }
+    function Add-DesktopShortcut($app, $before) {
+        $name = ($app.Name -replace ' \(.*$', '').Trim()
+        # Some installers add their shortcut a moment after they finish
+        foreach ($try in 1..5) {
+            $now = Get-StartLinks
+            $link = Select-Link @($now.Keys | Where-Object { $before[$_] -ne $now[$_] }) $name
+            if ($link) { break }
+            Start-Sleep -Milliseconds 600
+        }
+        # Already installed: use the shortcut that is there
+        if (-not $link) { $link = Select-Link @($now.Keys | Where-Object { [IO.Path]::GetFileNameWithoutExtension($_) -like "$name*" }) $name }
+        if ($link) {
+            $file = [IO.Path]::GetFileName($link)
+            $target = Get-LinkTarget $link
+            foreach ($f in @(Get-ChildItem -LiteralPath $desktopFolders -Filter *.lnk -ErrorAction SilentlyContinue)) {
+                if ($f.Name -eq $file -or ($target -and (Get-LinkTarget $f.FullName) -eq $target)) { return }
+            }
+            $path = Join-Path $desktop $file
+            Copy-Item -LiteralPath $link -Destination $path
+        } else {
+            # Store apps have no shortcut file, only an entry in the Start menu
+            $entry = @(Get-StartApps | Where-Object { $_.AppID -like '*!*' -and $_.Name -like "$name*" } | Sort-Object { $_.Name.Length })[0]
+            if (-not $entry) { return }
+            $path = Join-Path $desktop "$name.lnk"
+            if (Test-Path -LiteralPath $path) { return }
+            $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+            $shortcut.TargetPath = "shell:AppsFolder\$($entry.AppID)"
+            $shortcut.Save()
+        }
+        # Remembered, so uninstalling the app also removes our shortcut
+        [void](New-Item (Split-Path $shortcutList) -ItemType Directory -Force)
+        Add-Content -LiteralPath $shortcutList -Value "$($app.Id)|$path" -Encoding UTF8
+        Log (L '  Added a desktop shortcut.')
+    }
+    function Remove-DesktopShortcut($app) {
+        if (-not (Test-Path -LiteralPath $shortcutList)) { return }
+        $lines = @(Get-Content -LiteralPath $shortcutList -Encoding UTF8)
+        foreach ($line in $lines) { if ($line.StartsWith("$($app.Id)|")) { Remove-Item -LiteralPath $line.Substring($app.Id.Length + 1) -Force -ErrorAction SilentlyContinue } }
+        Set-Content -LiteralPath $shortcutList -Value @($lines | Where-Object { -not $_.StartsWith("$($app.Id)|") }) -Encoding UTF8
+    }
     # 0x8A15007D and 0x8A150056: not allowed as administrator
     $needsUser = -1978335107, -1978335146
     # Known winget codes in plain words
@@ -784,6 +842,8 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
                         $a = @('uninstall', '--id', $p.Id, '--exact', '--silent',
                                '--accept-source-agreements', '--disable-interactivity')
                     }
+                    $wantsShortcut = $Job.Type -eq 'Install' -and $Job.Shortcut -and $p.Category -ne 'Runtimes'
+                    if ($wantsShortcut) { $links = Get-StartLinks }
                     foreach ($try in 1..3) {
                         if ($try -gt 1) { Log ((L '  Connection problem. Trying again ({0} / 3)...') -f $try); Start-Sleep -Seconds 3 }
                         if ($p.RunSetup) {
@@ -812,6 +872,12 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
                     elseif ($reasons.ContainsKey($code)) { $failed++; Log ((L '  FAILED. {0}') -f (L $reasons[$code])) }
                     elseif (Test-NetworkError $code) { $failed++; Log ((L '  FAILED. {0}') -f (L 'The download did not get through. The site may be down or blocked on your network.')) }
                     else { $failed++; Log ((L '  FAILED. winget code: 0x{0:X8}') -f $code) }
+                    if ($failed -eq $failedBefore) {
+                        try {
+                            if ($wantsShortcut) { Add-DesktopShortcut $p $links }
+                            elseif ($Job.Type -eq 'Uninstall') { Remove-DesktopShortcut $p }
+                        } catch { }
+                    }
                     if ($failed -eq $failedBefore) { [void]$Sync.Completed.Add($list[$i].Name) }; $failedBefore = $failed
                     $i++; $Sync.Progress = 100 * $i / $list.Count
                 }
@@ -1114,6 +1180,7 @@ Remove-Item -LiteralPath `$folder -Recurse -Force -ErrorAction SilentlyContinue
               <StackPanel>
                 <TextBlock x:Name="CountLabel" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
                 <Button x:Name="BtnInstall" Style="{StaticResource Primary}" Content="Install selected" Margin="0,0,0,8"/>
+                <CheckBox x:Name="ChkShortcut" IsChecked="True" Content="Desktop shortcuts" Margin="2,2,0,14"/>
                 <Button x:Name="BtnUninstall" Content="Uninstall selected" Margin="0,0,0,8"/>
                 <Button x:Name="BtnClear" Content="Clear selection" Margin="0,0,0,8"/>
                 <Button x:Name="BtnUpdate" Content="Update installed apps" Padding="8,8" Margin="0,0,0,20"/>
@@ -1282,7 +1349,7 @@ $texts = [Collections.ArrayList]::new()
 function Register-Text($element, $property) { [void]$texts.Add(@{ Element = $element; Property = $property; English = $element.$property }) }
 foreach ($name in @($ui.Keys)) {
     if ($name -eq 'BtnLanguage') { continue }
-    if ($name -like 'Btn*' -or $name -eq 'ChkRestore') { Register-Text $ui[$name] 'Content' }
+    if ($name -like 'Btn*' -or $name -in 'ChkRestore', 'ChkShortcut') { Register-Text $ui[$name] 'Content' }
     elseif ($name -like 'Tab*') { Register-Text $ui[$name] 'Header' }
 }
 Register-Text $ui.SearchLabel 'Text'
@@ -1684,7 +1751,7 @@ function Start-Work($type, $items = @()) {
     $ui.CloseButton.Visibility = 'Collapsed'; $ui.ExplorerButton.Visibility = 'Collapsed'; $ui.ProgressCard.Visibility = 'Visible'
     $Window.TaskbarItemInfo.ProgressValue = 0
     $Window.TaskbarItemInfo.ProgressState = if ($items.Count -le 1) { 'Indeterminate' } else { 'Normal' }
-    $job = @{ Type = $type; Items = @($items); RestorePoint = [bool]$ui.ChkRestore.IsChecked }
+    $job = @{ Type = $type; Items = @($items); RestorePoint = [bool]$ui.ChkRestore.IsChecked; Shortcut = [bool]$ui.ChkShortcut.IsChecked }
     $ps = [PowerShell]::Create()
     [void]$ps.AddScript($Worker.ToString()).AddArgument($Sync).AddArgument($job)
     $running.PS = $ps

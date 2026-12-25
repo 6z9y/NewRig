@@ -3,6 +3,7 @@
 ## Next
 
 - Downloads no longer hang on some PCs
+- Adds desktop shortcuts for the apps you install
 - Icons on the Tools page
 
 ## 1.1.0
