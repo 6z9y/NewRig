@@ -1,0 +1,12 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+/win
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
+/NewRig.ps1
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
+/*.json
+  Cache-Control: no-cache
